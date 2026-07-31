@@ -1,23 +1,88 @@
 const topbar = document.querySelector(".topbar");
 const menu = document.querySelector(".menu");
 const mobile = document.querySelector(".mobile-menu");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-const updateHeader = () => topbar?.classList.toggle("solid", scrollY > 40);
+document.documentElement.classList.add("motion-ready");
+
+const progress = document.createElement("div");
+progress.className = "scroll-progress";
+progress.setAttribute("aria-hidden", "true");
+document.body.prepend(progress);
+
+let scrollFrame;
+const updateHeader = () => {
+  topbar?.classList.toggle("solid", scrollY > 40);
+  const scrollable = document.documentElement.scrollHeight - innerHeight;
+  const ratio = scrollable > 0 ? Math.min(scrollY / scrollable, 1) : 0;
+  progress.style.transform = `scaleX(${ratio})`;
+};
 updateHeader();
-addEventListener("scroll", updateHeader, { passive: true });
+addEventListener("scroll", () => {
+  if (scrollFrame) return;
+  scrollFrame = requestAnimationFrame(() => {
+    updateHeader();
+    scrollFrame = null;
+  });
+}, { passive: true });
+
+requestAnimationFrame(() => document.body.classList.add("is-loaded"));
+
+const revealElements = [...document.querySelectorAll(".reveal")];
+const revealGroups = [
+  ".program-steps",
+  ".photo-grid",
+  ".works-grid",
+];
+
+revealGroups.forEach((selector) => {
+  document.querySelectorAll(`${selector} > .reveal`).forEach((element, index) => {
+    element.style.setProperty("--reveal-delay", `${Math.min(index * 90, 270)}ms`);
+  });
+});
+
+if (reduceMotion.matches || !("IntersectionObserver" in window)) {
+  revealElements.forEach((element) => element.classList.add("is-visible"));
+} else {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -9%", threshold: 0.08 });
+
+  revealElements.forEach((element) => revealObserver.observe(element));
+}
 
 menu?.addEventListener("click", () => {
   const open = menu.getAttribute("aria-expanded") !== "true";
   menu.setAttribute("aria-expanded", String(open));
   menu.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기");
   mobile?.classList.toggle("open", open);
+  document.body.classList.toggle("menu-open", open);
 });
 
 mobile?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
   menu?.setAttribute("aria-expanded", "false");
   menu?.setAttribute("aria-label", "메뉴 열기");
   mobile.classList.remove("open");
+  document.body.classList.remove("menu-open");
 }));
+
+addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || menu?.getAttribute("aria-expanded") !== "true") return;
+  menu.click();
+  menu.focus();
+});
+
+addEventListener("resize", () => {
+  if (innerWidth <= 900 || menu?.getAttribute("aria-expanded") !== "true") return;
+  menu.setAttribute("aria-expanded", "false");
+  menu.setAttribute("aria-label", "메뉴 열기");
+  mobile?.classList.remove("open");
+  document.body.classList.remove("menu-open");
+}, { passive: true });
 
 const form = document.querySelector(".join-form");
 form?.addEventListener("submit", async (event) => {
