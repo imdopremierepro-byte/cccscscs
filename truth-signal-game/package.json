@@ -1,0 +1,15 @@
+{
+  "name": "lightfence-weminso-quest",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build && node scripts/make-sites-entry.mjs",
+    "build:pages": "vite build --base=/weminso/",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^7.1.1"
+  }
+}
